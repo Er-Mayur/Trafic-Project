@@ -8,14 +8,47 @@
                 <h3 class="mb-3">{{ title }}</h3>
                 <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
+                    <input type="hidden" name="description_edited" id="description_edited" value="0">
+                    <input type="hidden" name="fine_amount_edited" id="fine_amount_edited" value="0">
                     <div class="row">
                         {% for field in form %}
-                            <div class="mb-3 {% if field.name == 'description' %}col-12{% else %}col-md-6{% endif %}">
-                                <label class="form-label">{{ field.label }}</label>
-                                {{ field }}
-                                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                                {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-                            </div>
+                            {% if field.name == 'violation_types' %}
+                                <div class="mb-3 col-12">
+                                    <label class="form-label">Rule Violations (Select multiple)</label>
+                                    <div class="border rounded p-3">
+                                        {% for checkbox in field %}
+                                            <div class="form-check mb-2">
+                                                {{ checkbox.tag }}
+                                                <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="form-text">Description and fine amount auto-fill from selected rules. You can edit both fields.</div>
+                                    {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                </div>
+                            {% elif field.name == 'description' %}
+                                <div class="mb-3 col-12">
+                                    <label class="form-label">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                    {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                </div>
+                            {% elif field.name == 'is_paid' %}
+                                <div class="mb-3 col-md-6 d-flex align-items-center">
+                                    <div class="form-check mt-4">
+                                        {{ field }}
+                                        <label class="form-check-label" for="{{ field.id_for_label }}">Paid Status</label>
+                                    </div>
+                                    {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="mb-3 col-md-6">
+                                    <label class="form-label">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                    {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                </div>
+                            {% endif %}
                         {% endfor %}
                     </div>
                     <button class="btn btn-primary" type="submit">Save Fine</button>
@@ -25,4 +58,63 @@
         </div>
     </div>
 </div>
+
+{{ form.rule_metadata|json_script:'rule-metadata' }}
+<script>
+    (function () {
+        const metadataNode = document.getElementById('rule-metadata');
+        if (!metadataNode) return;
+
+        const metadata = JSON.parse(metadataNode.textContent || '{}');
+        const ruleChecks = document.querySelectorAll('input[name="violation_types"]');
+        const descriptionField = document.getElementById('id_description');
+        const fineField = document.getElementById('id_fine_amount');
+        const descriptionEditedField = document.getElementById('description_edited');
+        const fineAmountEditedField = document.getElementById('fine_amount_edited');
+
+        let descriptionEdited = false;
+        let amountEdited = false;
+
+        if (descriptionField) {
+            descriptionField.addEventListener('input', function () {
+                descriptionEdited = true;
+                if (descriptionEditedField) {
+                    descriptionEditedField.value = '1';
+                }
+            });
+        }
+
+        if (fineField) {
+            fineField.addEventListener('input', function () {
+                amountEdited = true;
+                if (fineAmountEditedField) {
+                    fineAmountEditedField.value = '1';
+                }
+            });
+        }
+
+        function updateFromRules() {
+            const selected = [];
+            ruleChecks.forEach(function (check) {
+                if (check.checked && metadata[check.value]) {
+                    selected.push(metadata[check.value]);
+                }
+            });
+
+            const autoDescription = selected.map(function (rule) { return '- ' + rule.description; }).join('\n');
+            const autoAmount = selected.reduce(function (sum, rule) { return sum + Number(rule.amount || 0); }, 0);
+
+            if (descriptionField && !descriptionEdited) {
+                descriptionField.value = autoDescription;
+            }
+            if (fineField && !amountEdited) {
+                fineField.value = autoAmount ? autoAmount.toFixed(2) : '';
+            }
+        }
+
+        ruleChecks.forEach(function (check) {
+            check.addEventListener('change', updateFromRules);
+        });
+    })();
+</script>
 {% endblock %}

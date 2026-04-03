@@ -74,7 +74,7 @@ def logout_view(request):
 @user_passes_test(is_owner)
 def user_dashboard(request):
 	owner = request.user.owner_profile
-	fines = owner.fines.all()
+	fines = owner.fines.prefetch_related('violation_types')
 	total_fine = fines.aggregate(total=Sum('fine_amount'))['total'] or 0
 	unpaid_total = fines.filter(is_paid=False).aggregate(total=Sum('fine_amount'))['total'] or 0
 	return render(
@@ -96,7 +96,7 @@ def admin_dashboard(request):
 	total_fines = Fine.objects.count()
 	total_amount = Fine.objects.aggregate(total=Sum('fine_amount'))['total'] or 0
 	unpaid_amount = Fine.objects.filter(is_paid=False).aggregate(total=Sum('fine_amount'))['total'] or 0
-	recent_fines = Fine.objects.select_related('owner')[:8]
+	recent_fines = Fine.objects.select_related('owner').prefetch_related('violation_types')[:8]
 
 	return render(
 		request,
@@ -132,7 +132,7 @@ def owner_create(request):
 @login_required
 @user_passes_test(is_admin)
 def fine_list(request):
-	fines = Fine.objects.select_related('owner')
+	fines = Fine.objects.select_related('owner').prefetch_related('violation_types')
 	return render(request, 'fines/fine_list.html', {'fines': fines})
 
 

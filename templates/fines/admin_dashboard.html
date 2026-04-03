@@ -43,7 +43,7 @@
                     <tr>
                         <td>{{ fine.owner.vehicle_registration_number }}</td>
                         <td>{{ fine.owner.owner_name }}</td>
-                        <td>{{ fine.get_violation_type_display }}</td>
+                        <td>{{ fine.violation_summary }}</td>
                         <td>Rs. {{ fine.fine_amount }}</td>
                         <td>{% if fine.is_paid %}<span class="badge text-bg-success">Paid</span>{% else %}<span class="badge text-bg-danger">Unpaid</span>{% endif %}</td>
                     </tr>

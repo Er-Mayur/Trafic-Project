@@ -51,7 +51,7 @@
                 {% for fine in fines %}
                     <tr>
                         <td>{{ fine.violation_date|date:'d M Y, h:i A' }}</td>
-                        <td>{{ fine.get_violation_type_display }}</td>
+                        <td>{{ fine.violation_summary }}</td>
                         <td>Rs. {{ fine.fine_amount }}</td>
                         <td>
                             {% if fine.is_paid %}
