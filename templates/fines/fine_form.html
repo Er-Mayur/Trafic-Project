@@ -1,0 +1,28 @@
+{% extends 'fines/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="mb-3">{{ title }}</h3>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row">
+                        {% for field in form %}
+                            <div class="mb-3 {% if field.name == 'description' %}col-12{% else %}col-md-6{% endif %}">
+                                <label class="form-label">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button class="btn btn-primary" type="submit">Save Fine</button>
+                    <a class="btn btn-outline-secondary" href="{% url 'fine_list' %}">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

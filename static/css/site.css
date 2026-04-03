@@ -1,0 +1,14 @@
+body {
+    background: #f2f5f7;
+}
+
+.card {
+    border: 0;
+    border-radius: 1rem;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+}

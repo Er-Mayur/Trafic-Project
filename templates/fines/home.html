@@ -1,0 +1,42 @@
+{% extends 'fines/base.html' %}
+
+{% block content %}
+<div class="p-5 mb-4 bg-light rounded-3 border">
+    <div class="container-fluid py-3">
+        <h1 class="display-6 fw-bold">Traffic Fine Management System</h1>
+        <p class="col-md-9 fs-5">Track violation records, upload evidence images, and manage fine amounts for each registered vehicle owner.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'user_login' %}" class="btn btn-primary btn-lg">User Login</a>
+            <a href="{% url 'admin_login' %}" class="btn btn-outline-dark btn-lg">Admin Login</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">User Credentials</h5>
+                <p class="card-text mb-1"><strong>Username:</strong> Vehicle Registration Number</p>
+                <p class="card-text"><strong>Password:</strong> DOB in DDMMYYYY format</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Admin Controls</h5>
+                <p class="card-text">Create owners, add fines, upload violation photos, and edit or delete existing fine records.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Violation Types</h5>
+                <p class="card-text">Lane breaking, red light jump, over speeding, no helmet, no seatbelt, and more included by default.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'fines/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Vehicle Owners</h2>
+    <a class="btn btn-primary" href="{% url 'owner_create' %}">Add Owner</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Vehicle Number</th>
+                        <th>Owner Name</th>
+                        <th>DOB</th>
+                        <th>Login Password</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for owner in owners %}
+                    <tr>
+                        <td>{{ owner.vehicle_registration_number }}</td>
+                        <td>{{ owner.owner_name }}</td>
+                        <td>{{ owner.dob|date:'d M Y' }}</td>
+                        <td>{{ owner.dob|date:'dmY' }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted">No owners available.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
