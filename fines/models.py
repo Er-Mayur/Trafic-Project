@@ -70,13 +70,30 @@ class Fine(models.Model):
 
 
 class ViolationRule(models.Model):
+	CATEGORY_2W = 'TWO_WHEELER'
+	CATEGORY_4W = 'FOUR_WHEELER'
+	CATEGORY_DOCUMENT = 'DOCUMENT'
+	CATEGORY_SIGNAL_ROAD = 'SIGNAL_ROAD'
+	CATEGORY_SAFETY = 'SAFETY'
+
+	CATEGORY_CHOICES = [
+		(CATEGORY_2W, 'Two-Wheelers (2W)'),
+		(CATEGORY_4W, 'Four-Wheelers (4W)'),
+		(CATEGORY_DOCUMENT, 'Document-related Violations'),
+		(CATEGORY_SIGNAL_ROAD, 'Signal & Road Rule Violations'),
+		(CATEGORY_SAFETY, 'Safety-related Violations'),
+	]
+
 	code = models.CharField(max_length=40, unique=True)
+	category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default=CATEGORY_SIGNAL_ROAD)
 	name = models.CharField(max_length=120)
 	default_description = models.CharField(max_length=255)
 	fine_amount = models.DecimalField(max_digits=10, decimal_places=2)
+	legal_section = models.CharField(max_length=50, blank=True)
+	penalty_note = models.CharField(max_length=255, blank=True)
 
 	class Meta:
-		ordering = ['name']
+		ordering = ['category', 'name']
 
 	def __str__(self):
 		return f'{self.name} (Rs. {self.fine_amount})'

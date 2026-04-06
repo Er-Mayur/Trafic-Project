@@ -128,7 +128,7 @@ class FineForm(forms.ModelForm):
     )
     violation_types = forms.ModelMultipleChoiceField(
         queryset=ViolationRule.objects.all(),
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.SelectMultiple,
         required=True,
         error_messages={
             'required': 'Select at least one rule violation.',
@@ -178,9 +178,23 @@ class FineForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+        grouped_choices = []
+        grouped_map = {}
+        rules_qs = ViolationRule.objects.all().order_by('category', 'name')
+        for rule in rules_qs:
+            group_label = rule.get_category_display()
+            option_label = f"{rule.name} - Rs. {rule.fine_amount}"
+            if rule.legal_section:
+                option_label += f" ({rule.legal_section})"
+            grouped_map.setdefault(group_label, []).append((str(rule.id), option_label))
+        for group_label, options in grouped_map.items():
+            grouped_choices.append((group_label, options))
+        self.fields['violation_types'].choices = grouped_choices
+
         for name, field in self.fields.items():
             if name == 'violation_types':
-                field.widget.attrs['class'] = 'list-unstyled violation-list'
+                field.widget.attrs['class'] = 'd-none'
             elif name == 'is_paid':
                 field.widget.attrs['class'] = 'form-check-input'
             else:
@@ -219,8 +233,10 @@ class FineForm(forms.ModelForm):
                 'name': rule.name,
                 'description': rule.default_description,
                 'amount': float(rule.fine_amount),
+                'legal_section': rule.legal_section,
+                'penalty_note': rule.penalty_note,
             }
-            for rule in ViolationRule.objects.all()
+            for rule in rules_qs
         }
 
         if self.instance and self.instance.pk:
@@ -274,7 +290,10 @@ class FineForm(forms.ModelForm):
                 cleaned_data['fine_amount'] = auto_amount
 
             if not description_edited:
-                cleaned_data['description'] = '\n'.join(f'- {rule.default_description}' for rule in selected_rules)
+                cleaned_data['description'] = '\n'.join(
+                    f"- {rule.default_description} (Fine: Rs. {rule.fine_amount}{f', {rule.legal_section}' if rule.legal_section else ''})"
+                    for rule in selected_rules
+                )
 
         if not self.instance.pk and cleaned_data.get('violation_image') is None:
             self.add_error('violation_image', 'Violation image is required.')

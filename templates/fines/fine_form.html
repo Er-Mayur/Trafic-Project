@@ -14,14 +14,13 @@
                         {% for field in form %}
                             {% if field.name == 'violation_types' %}
                                 <div class="mb-3 col-12">
-                                    <label class="form-label">Rule Violations (Select multiple)</label>
-                                    <div class="border rounded p-3">
-                                        {% for checkbox in field %}
-                                            <div class="form-check mb-2">
-                                                {{ checkbox.tag }}
-                                                <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
-                                            </div>
-                                        {% endfor %}
+                                    <label class="form-label">Rule Violations (Multiple Selection Dropdown)</label>
+                                    {{ field }}
+                                    <div class="dropdown w-100" id="violation-dropdown">
+                                        <button class="btn btn-outline-dark dropdown-toggle w-100 text-start" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="violation-dropdown-button">
+                                            Select one or more violations
+                                        </button>
+                                        <div class="dropdown-menu p-3 w-100" style="max-height: 320px; overflow-y: auto;" id="violation-dropdown-menu"></div>
                                     </div>
                                     <div class="form-text">Description and fine amount auto-fill from selected rules. You can edit both fields.</div>
                                     {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
@@ -66,7 +65,9 @@
         if (!metadataNode) return;
 
         const metadata = JSON.parse(metadataNode.textContent || '{}');
-        const ruleChecks = document.querySelectorAll('input[name="violation_types"]');
+        const ruleSelect = document.getElementById('id_violation_types');
+        const dropdownMenu = document.getElementById('violation-dropdown-menu');
+        const dropdownButton = document.getElementById('violation-dropdown-button');
         const descriptionField = document.getElementById('id_description');
         const fineField = document.getElementById('id_fine_amount');
         const descriptionEditedField = document.getElementById('description_edited');
@@ -95,13 +96,19 @@
 
         function updateFromRules() {
             const selected = [];
-            ruleChecks.forEach(function (check) {
-                if (check.checked && metadata[check.value]) {
-                    selected.push(metadata[check.value]);
-                }
-            });
+            if (ruleSelect) {
+                Array.from(ruleSelect.selectedOptions).forEach(function (option) {
+                    if (metadata[option.value]) {
+                        selected.push(metadata[option.value]);
+                    }
+                });
+            }
 
-            const autoDescription = selected.map(function (rule) { return '- ' + rule.description; }).join('\n');
+            const autoDescription = selected.map(function (rule) {
+                const sectionPart = rule.legal_section ? ' (' + rule.legal_section + ')' : '';
+                const notePart = rule.penalty_note ? ' - ' + rule.penalty_note : '';
+                return '- ' + rule.description + sectionPart + notePart;
+            }).join('\n');
             const autoAmount = selected.reduce(function (sum, rule) { return sum + Number(rule.amount || 0); }, 0);
 
             if (descriptionField && !descriptionEdited) {
@@ -110,11 +117,69 @@
             if (fineField && !amountEdited) {
                 fineField.value = autoAmount ? autoAmount.toFixed(2) : '';
             }
+
+            if (dropdownButton) {
+                if (selected.length === 0) {
+                    dropdownButton.textContent = 'Select one or more violations';
+                } else {
+                    dropdownButton.textContent = selected.length + ' violation(s) selected';
+                }
+            }
         }
 
-        ruleChecks.forEach(function (check) {
-            check.addEventListener('change', updateFromRules);
-        });
+        function createRuleCheckbox(option) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'form-check mb-2';
+
+            const checkbox = document.createElement('input');
+            checkbox.className = 'form-check-input';
+            checkbox.type = 'checkbox';
+            checkbox.id = 'rule-check-' + option.value;
+            checkbox.value = option.value;
+            checkbox.checked = option.selected;
+
+            const label = document.createElement('label');
+            label.className = 'form-check-label';
+            label.setAttribute('for', checkbox.id);
+            label.textContent = option.text;
+
+            checkbox.addEventListener('change', function () {
+                option.selected = checkbox.checked;
+                updateFromRules();
+            });
+
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(label);
+            return wrapper;
+        }
+
+        function buildDropdownMenu() {
+            if (!ruleSelect || !dropdownMenu) return;
+
+            dropdownMenu.innerHTML = '';
+
+            Array.from(ruleSelect.children).forEach(function (node) {
+                if (node.tagName === 'OPTGROUP') {
+                    const heading = document.createElement('div');
+                    heading.className = 'fw-semibold small text-uppercase text-muted mt-2 mb-2';
+                    heading.textContent = node.label;
+                    dropdownMenu.appendChild(heading);
+
+                    Array.from(node.children).forEach(function (option) {
+                        dropdownMenu.appendChild(createRuleCheckbox(option));
+                    });
+                } else if (node.tagName === 'OPTION') {
+                    dropdownMenu.appendChild(createRuleCheckbox(node));
+                }
+            });
+        }
+
+        if (ruleSelect) {
+            ruleSelect.addEventListener('change', updateFromRules);
+        }
+
+        buildDropdownMenu();
+        updateFromRules();
     })();
 </script>
 {% endblock %}

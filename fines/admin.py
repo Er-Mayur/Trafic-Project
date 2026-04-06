@@ -20,5 +20,6 @@ class FineAdmin(admin.ModelAdmin):
 
 @admin.register(ViolationRule)
 class ViolationRuleAdmin(admin.ModelAdmin):
-	list_display = ('name', 'fine_amount', 'code')
-	search_fields = ('name', 'code')
+	list_display = ('name', 'category', 'fine_amount', 'legal_section', 'code')
+	list_filter = ('category',)
+	search_fields = ('name', 'code', 'legal_section')
