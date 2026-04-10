@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import RegexValidator
 from django.utils import timezone
+from datetime import date
 
 
 vehicle_number_validator = RegexValidator(
@@ -19,6 +20,10 @@ class VehicleOwner(models.Model):
 		validators=[vehicle_number_validator],
 	)
 	dob = models.DateField(help_text='Used as user password in DDMMYYYY format.')
+	license_issue_date = models.DateField(null=True, blank=True)
+	rc_book_issue_date = models.DateField(null=True, blank=True)
+	license_expiry_date = models.DateField(editable=False, null=True, blank=True)
+	rc_book_expiry_date = models.DateField(editable=False, null=True, blank=True)
 	created_at = models.DateTimeField(auto_now_add=True)
 
 	class Meta:
@@ -29,11 +34,44 @@ class VehicleOwner(models.Model):
 
 	def save(self, *args, **kwargs):
 		self.vehicle_registration_number = self.vehicle_registration_number.upper().replace(' ', '')
+		if self.license_issue_date:
+			self.license_expiry_date = self.calculate_license_expiry_date()
+		if self.rc_book_issue_date:
+			self.rc_book_expiry_date = self.calculate_rc_book_expiry_date()
 		self.user.username = self.vehicle_registration_number
 		self.user.first_name = self.owner_name
 		self.user.set_password(self.dob.strftime('%d%m%Y'))
 		self.user.save()
 		super().save(*args, **kwargs)
+
+	def _add_years(self, value, years):
+		try:
+			return value.replace(year=value.year + years)
+		except ValueError:
+			# Handles 29 Feb for non-leap years.
+			return value.replace(month=2, day=28, year=value.year + years)
+
+	def _age_on_date(self, value):
+		return value.year - self.dob.year - ((value.month, value.day) < (self.dob.month, self.dob.day))
+
+	def calculate_rc_book_expiry_date(self):
+		# RC Book validity: 15 years from issue date.
+		return self._add_years(self.rc_book_issue_date, 15)
+
+	def calculate_license_expiry_date(self):
+		age_at_issue = self._age_on_date(self.license_issue_date)
+
+		if age_at_issue > 50:
+			return self._add_years(self.license_issue_date, 5)
+
+		if 30 <= age_at_issue <= 50:
+			fifty_birthday = self._add_years(self.dob, 50)
+			if fifty_birthday <= self.license_issue_date:
+				return self._add_years(self.license_issue_date, 5)
+			return fifty_birthday
+
+		# Private vehicle under 40: 20 years from issue.
+		return self._add_years(self.license_issue_date, 20)
 
 
 class Fine(models.Model):
@@ -57,7 +95,14 @@ class Fine(models.Model):
 
 	def violation_summary(self):
 		labels = self.violation_types.values_list('name', flat=True)
-		return ', '.join(labels) or 'No violation selected'
+		if labels:
+			return ', '.join(labels)
+
+		if self.description:
+			first_line = self.description.strip().splitlines()[0].lstrip('-* ').strip()
+			return first_line or 'No violation selected'
+
+		return 'No violation selected'
 
 	def default_description(self):
 		rules = self.violation_types.all()

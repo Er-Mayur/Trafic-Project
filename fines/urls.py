@@ -13,6 +13,7 @@ urlpatterns = [
     path('admin/dashboard/', views.admin_dashboard, name='admin_dashboard'),
     path('admin/owners/', views.owner_list, name='owner_list'),
     path('admin/owners/add/', views.owner_create, name='owner_create'),
+    path('admin/owners/<int:owner_id>/edit/', views.owner_edit, name='owner_edit'),
 
     path('admin/fines/', views.fine_list, name='fine_list'),
     path('admin/fines/add/', views.fine_create, name='fine_create'),

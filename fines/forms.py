@@ -48,6 +48,7 @@ class UserLoginForm(forms.Form):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
+
         self.fields['vehicle_registration_number'].widget.attrs.update({
             'oninput': "this.value=this.value.toUpperCase().replace(/\\s/g,'')",
             'style': 'text-transform: uppercase;',
@@ -58,9 +59,17 @@ class UserLoginForm(forms.Form):
 class VehicleOwnerForm(forms.ModelForm):
     class Meta:
         model = VehicleOwner
-        fields = ['owner_name', 'vehicle_registration_number', 'dob']
+        fields = [
+            'owner_name',
+            'vehicle_registration_number',
+            'dob',
+            'license_issue_date',
+            'rc_book_issue_date',
+        ]
         widgets = {
             'dob': forms.DateInput(attrs={'type': 'date'}),
+            'license_issue_date': forms.DateInput(attrs={'type': 'date'}),
+            'rc_book_issue_date': forms.DateInput(attrs={'type': 'date'}),
         }
         error_messages = {
             'owner_name': {
@@ -74,6 +83,14 @@ class VehicleOwnerForm(forms.ModelForm):
             'dob': {
                 'required': 'Date of birth is required.',
                 'invalid': 'Enter a valid date of birth.',
+            },
+            'license_issue_date': {
+                'required': 'License issue date is required.',
+                'invalid': 'Enter a valid license issue date.',
+            },
+            'rc_book_issue_date': {
+                'required': 'RC book issue date is required.',
+                'invalid': 'Enter a valid RC book issue date.',
             },
         }
 
@@ -94,6 +111,10 @@ class VehicleOwnerForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
+
+        self.fields['license_issue_date'].required = True
+        self.fields['rc_book_issue_date'].required = True
+
         self.fields['vehicle_registration_number'].widget.attrs.update({
             'oninput': "this.value=this.value.toUpperCase().replace(/\\s/g,'')",
             'style': 'text-transform: uppercase;',
@@ -242,6 +263,20 @@ class FineForm(forms.ModelForm):
         if self.instance and self.instance.pk:
             self.fields['vehicle_registration_number'].initial = self.instance.owner.vehicle_registration_number
             self.fields['violation_date'].initial = timezone.localtime(self.instance.violation_date).strftime('%Y-%m-%dT%H:%M')
+            selected_rule_ids = list(self.instance.violation_types.values_list('pk', flat=True))
+
+            # Legacy fallback: older fines may have description/amount but no linked m2m rules.
+            if not selected_rule_ids and self.instance.description:
+                desc = self.instance.description.lower()
+                inferred_ids = []
+                for rule in rules_qs:
+                    if rule.name.lower() in desc or rule.default_description.lower() in desc:
+                        inferred_ids.append(rule.pk)
+                selected_rule_ids = inferred_ids
+
+            self.fields['violation_types'].initial = selected_rule_ids
+            self.fields['description'].initial = self.instance.description
+            self.fields['fine_amount'].initial = self.instance.fine_amount
 
     def clean_description(self):
         value = (self.cleaned_data.get('description') or '').strip()

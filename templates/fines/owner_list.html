@@ -15,7 +15,12 @@
                         <th>Vehicle Number</th>
                         <th>Owner Name</th>
                         <th>DOB</th>
+                        <th>License Issue</th>
+                        <th>License Expiry</th>
+                        <th>RC Issue</th>
+                        <th>RC Expiry</th>
                         <th>Login Password</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -24,10 +29,17 @@
                         <td>{{ owner.vehicle_registration_number }}</td>
                         <td>{{ owner.owner_name }}</td>
                         <td>{{ owner.dob|date:'d M Y' }}</td>
+                        <td>{{ owner.license_issue_date|date:'d M Y' }}</td>
+                        <td>{{ owner.license_expiry_date|date:'d M Y' }}</td>
+                        <td>{{ owner.rc_book_issue_date|date:'d M Y' }}</td>
+                        <td>{{ owner.rc_book_expiry_date|date:'d M Y' }}</td>
                         <td>{{ owner.dob|date:'dmY' }}</td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'owner_edit' owner.id %}">Edit</a>
+                        </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="4" class="text-center text-muted">No owners available.</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted">No owners available.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

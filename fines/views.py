@@ -131,6 +131,18 @@ def owner_create(request):
 
 @login_required
 @user_passes_test(is_admin)
+def owner_edit(request, owner_id):
+	owner = get_object_or_404(VehicleOwner, id=owner_id)
+	form = VehicleOwnerForm(request.POST or None, instance=owner)
+	if request.method == 'POST' and form.is_valid():
+		form.save()
+		messages.success(request, 'Vehicle owner updated successfully.')
+		return redirect('owner_list')
+	return render(request, 'fines/owner_form.html', {'form': form, 'title': 'Edit Vehicle Owner'})
+
+
+@login_required
+@user_passes_test(is_admin)
 def fine_list(request):
 	fines = Fine.objects.select_related('owner').prefetch_related('violation_types')
 	return render(request, 'fines/fine_list.html', {'fines': fines})
@@ -144,6 +156,7 @@ def fine_create(request):
 		fine = form.save(commit=False)
 		fine.created_by = request.user
 		fine.save()
+		form.save_m2m()
 		messages.success(request, 'Fine added successfully.')
 		return redirect('fine_list')
 	return render(request, 'fines/fine_form.html', {'form': form, 'title': 'Add Fine'})

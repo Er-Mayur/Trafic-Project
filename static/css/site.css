@@ -12,3 +12,27 @@ select,
 textarea {
     width: 100%;
 }
+
+.violation-dropdown-button {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.violation-menu {
+    max-height: 320px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.selected-violation-summary {
+    min-height: 52px;
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+.selected-violation-chip {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.3;
+}

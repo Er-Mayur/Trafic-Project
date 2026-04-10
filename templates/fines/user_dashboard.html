@@ -7,7 +7,7 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card shadow-sm">
             <div class="card-body">
                 <h6 class="text-muted">Owner Name</h6>
@@ -15,7 +15,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card shadow-sm border-warning">
             <div class="card-body">
                 <h6 class="text-muted">Total Fine</h6>
@@ -23,11 +23,40 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card shadow-sm border-danger">
             <div class="card-body">
                 <h6 class="text-muted">Unpaid Fine</h6>
                 <div class="h5 mb-0">Rs. {{ unpaid_total }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-info">
+            <div class="card-body">
+                <h6 class="text-muted">License Expiry</h6>
+                <div class="h6 mb-0">{{ owner.license_expiry_date|date:'d M Y' }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">License Details</h6>
+                <div><strong>Issue Date:</strong> {{ owner.license_issue_date|date:'d M Y' }}</div>
+                <div><strong>Expiry Date:</strong> {{ owner.license_expiry_date|date:'d M Y' }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">RC Book Details</h6>
+                <div><strong>Issue Date:</strong> {{ owner.rc_book_issue_date|date:'d M Y' }}</div>
+                <div><strong>Expiry Date:</strong> {{ owner.rc_book_expiry_date|date:'d M Y' }}</div>
             </div>
         </div>
     </div>

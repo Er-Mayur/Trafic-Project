@@ -17,11 +17,12 @@
                                     <label class="form-label">Rule Violations (Multiple Selection Dropdown)</label>
                                     {{ field }}
                                     <div class="dropdown w-100" id="violation-dropdown">
-                                        <button class="btn btn-outline-dark dropdown-toggle w-100 text-start" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="violation-dropdown-button">
+                                        <button class="btn btn-outline-dark dropdown-toggle w-100 text-start text-truncate violation-dropdown-button" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="violation-dropdown-button">
                                             Select one or more violations
                                         </button>
-                                        <div class="dropdown-menu p-3 w-100" style="max-height: 320px; overflow-y: auto;" id="violation-dropdown-menu"></div>
+                                        <div class="dropdown-menu p-3 w-100 violation-menu" id="violation-dropdown-menu"></div>
                                     </div>
+                                    <div class="selected-violation-summary mt-2 d-flex flex-wrap gap-2" id="selected-violation-summary"></div>
                                     <div class="form-text">Description and fine amount auto-fill from selected rules. You can edit both fields.</div>
                                     {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                                 </div>
@@ -68,10 +69,14 @@
         const ruleSelect = document.getElementById('id_violation_types');
         const dropdownMenu = document.getElementById('violation-dropdown-menu');
         const dropdownButton = document.getElementById('violation-dropdown-button');
+        const summaryBox = document.getElementById('selected-violation-summary');
         const descriptionField = document.getElementById('id_description');
         const fineField = document.getElementById('id_fine_amount');
         const descriptionEditedField = document.getElementById('description_edited');
         const fineAmountEditedField = document.getElementById('fine_amount_edited');
+        const selectedValues = new Set(Array.from(ruleSelect ? ruleSelect.selectedOptions : []).map(function (option) {
+            return option.value;
+        }));
 
         let descriptionEdited = false;
         let amountEdited = false;
@@ -111,10 +116,10 @@
             }).join('\n');
             const autoAmount = selected.reduce(function (sum, rule) { return sum + Number(rule.amount || 0); }, 0);
 
-            if (descriptionField && !descriptionEdited) {
+            if (descriptionField && !descriptionEdited && selected.length > 0) {
                 descriptionField.value = autoDescription;
             }
-            if (fineField && !amountEdited) {
+            if (fineField && !amountEdited && selected.length > 0) {
                 fineField.value = autoAmount ? autoAmount.toFixed(2) : '';
             }
 
@@ -123,6 +128,26 @@
                     dropdownButton.textContent = 'Select one or more violations';
                 } else {
                     dropdownButton.textContent = selected.length + ' violation(s) selected';
+                }
+            }
+
+            if (summaryBox) {
+                summaryBox.innerHTML = '';
+                if (selected.length > 0) {
+                    const displayCount = Math.min(selected.length, 4);
+                    selected.slice(0, displayCount).forEach(function (rule) {
+                        const badge = document.createElement('span');
+                        badge.className = 'badge rounded-pill text-bg-light border text-dark selected-violation-chip';
+                        badge.textContent = rule.name;
+                        summaryBox.appendChild(badge);
+                    });
+
+                    if (selected.length > displayCount) {
+                        const moreBadge = document.createElement('span');
+                        moreBadge.className = 'badge rounded-pill text-bg-secondary selected-violation-chip';
+                        moreBadge.textContent = '+' + (selected.length - displayCount) + ' more';
+                        summaryBox.appendChild(moreBadge);
+                    }
                 }
             }
         }
@@ -136,7 +161,7 @@
             checkbox.type = 'checkbox';
             checkbox.id = 'rule-check-' + option.value;
             checkbox.value = option.value;
-            checkbox.checked = option.selected;
+            checkbox.checked = selectedValues.has(option.value);
 
             const label = document.createElement('label');
             label.className = 'form-check-label';
@@ -145,6 +170,11 @@
 
             checkbox.addEventListener('change', function () {
                 option.selected = checkbox.checked;
+                if (checkbox.checked) {
+                    selectedValues.add(option.value);
+                } else {
+                    selectedValues.delete(option.value);
+                }
                 updateFromRules();
             });
 
